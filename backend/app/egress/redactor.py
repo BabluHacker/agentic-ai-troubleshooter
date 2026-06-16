@@ -64,7 +64,12 @@ def redact(text: str) -> str:
 
 
 def redact_messages(messages: list[dict]) -> list[dict]:
-    """Redact all text blocks inside a Bedrock Converse messages list."""
+    """Redact all text inside a Bedrock Converse messages list.
+
+    Handles plain text blocks and toolResult blocks (file contents and search
+    results fed back to the model must also be sanitized before they re-cross
+    the boundary).
+    """
     result: list[dict] = []
     for msg in messages:
         new_msg = dict(msg)
@@ -74,6 +79,15 @@ def redact_messages(messages: list[dict]) -> list[dict]:
                 new_block = dict(block)
                 if "text" in new_block:
                     new_block["text"] = redact(new_block["text"])
+                if "toolResult" in new_block:
+                    tr = dict(new_block["toolResult"])
+                    tr["content"] = [
+                        {**item, "text": redact(item["text"])}
+                        if "text" in item
+                        else item
+                        for item in tr.get("content", [])
+                    ]
+                    new_block["toolResult"] = tr
                 new_content.append(new_block)
             new_msg["content"] = new_content
         result.append(new_msg)

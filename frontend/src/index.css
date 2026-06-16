@@ -114,6 +114,11 @@ body {
   align-items: center;
   padding: 0.8rem 1rem;
 }
+.loading-text {
+  font-size: 0.85rem;
+  color: #a0aec0;
+  margin-right: 4px;
+}
 .dot {
   width: 8px; height: 8px;
   border-radius: 50%;
@@ -245,3 +250,108 @@ body {
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #2d3748; border-radius: 3px; }
+
+/* ── Mode selector ── */
+.modes {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1.25rem 0;
+  flex-wrap: wrap;
+}
+.mode-btn {
+  background: #1e2535;
+  border: 1px solid #2d3748;
+  color: #a0aec0;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.mode-btn:hover { border-color: #4a5568; }
+.mode-btn--active {
+  background: #2b6cb0;
+  border-color: #2b6cb0;
+  color: #fff;
+}
+.modes__hint {
+  font-size: 0.75rem;
+  color: #4a5568;
+  margin-left: auto;
+}
+
+/* ── Example chips (empty state) ── */
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin-top: 1.25rem;
+  align-items: center;
+}
+.examples__title { font-size: 0.8rem; color: #4a5568; }
+.examples__chip {
+  background: #1e2535;
+  border: 1px solid #2d3748;
+  color: #63b3ed;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.examples__chip:hover { background: #2d3748; }
+
+/* ── Agent investigation trace ── */
+.trace {
+  max-width: 760px;
+  margin-bottom: 8px;
+  background: #12161f;
+  border: 1px solid #2d3748;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.trace__summary {
+  cursor: pointer;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.82rem;
+  color: #a0aec0;
+  user-select: none;
+}
+.trace__summary:hover { color: #e2e8f0; }
+.trace__list {
+  list-style: none;
+  padding: 0.25rem 0.6rem 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.trace__item {
+  display: flex;
+  gap: 0.5rem;
+  background: #0f1117;
+  border: 1px solid #232b3a;
+  border-radius: 8px;
+  padding: 0.45rem 0.6rem;
+}
+.trace__icon { font-size: 0.95rem; line-height: 1.4; }
+.trace__body { flex: 1; min-width: 0; }
+.trace__head { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.trace__label { font-size: 0.78rem; color: #68d391; font-weight: 600; }
+.trace__input {
+  font-size: 0.76rem;
+  color: #cbd5e0;
+  background: #1a202c;
+  padding: 1px 6px;
+  border-radius: 4px;
+  word-break: break-all;
+}
+.trace__preview {
+  margin-top: 4px;
+  font-size: 0.72rem;
+  color: #718096;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 90px;
+  overflow: hidden;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+}

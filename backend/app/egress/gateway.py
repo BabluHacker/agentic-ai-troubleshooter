@@ -98,6 +98,57 @@ def call(
     return answer
 
 
+def converse(
+    messages: list[dict],
+    system_prompt: str,
+    tool_config: dict | None = None,
+    max_tokens: int = 2048,
+) -> dict:
+    """
+    Lower-level Converse call used by the agent loop.
+
+    Redacts the system prompt and ALL message text (including tool results),
+    audits the exact payload, then calls Bedrock with optional tool config.
+    Returns the raw Converse response dict so the caller can inspect tool-use
+    blocks and stop reasons.
+    """
+    cfg = get_settings()
+
+    clean_system = redact(system_prompt)
+    clean_messages = redact_messages(messages)
+
+    audit_payload = {
+        "model_id": cfg.bedrock_model_id,
+        "system": clean_system,
+        "messages": clean_messages,
+        "tools": [
+            t["toolSpec"]["name"]
+            for t in (tool_config or {}).get("tools", [])
+        ],
+    }
+
+    kwargs: dict = {
+        "modelId": cfg.bedrock_model_id,
+        "system": [{"text": clean_system}],
+        "messages": clean_messages,
+        "inferenceConfig": {"maxTokens": max_tokens, "temperature": 0.0},
+    }
+    if tool_config:
+        kwargs["toolConfig"] = tool_config
+
+    client = _get_client()
+    response = client.converse(**kwargs)
+
+    response_meta = {
+        "stop_reason": response.get("stopReason"),
+        "usage": response.get("usage", {}),
+        "model_id": cfg.bedrock_model_id,
+    }
+    append_audit(cfg.audit_dir, audit_payload, response_meta)
+
+    return response
+
+
 def smoke_test() -> str:
     """
     Milestone 1 connectivity check.

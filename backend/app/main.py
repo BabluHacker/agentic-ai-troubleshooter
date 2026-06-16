@@ -5,6 +5,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 from app.qa.service import ask
+from app.qa.agent import investigate
 
 app = FastAPI(
     title="eClever AI Troubleshooter",
@@ -36,6 +37,33 @@ class AskResponse(BaseModel):
     citations: list[Citation]
 
 
+class AgentRequest(BaseModel):
+    question: str
+    mode: str = "investigate"  # "investigate" | "diagnose"
+
+
+class TraceStep(BaseModel):
+    step: int
+    tool: str
+    input: str
+    preview: str
+
+
+class AgentCitation(BaseModel):
+    n: int
+    path: str
+    start_line: int
+    end_line: int
+    url: str
+
+
+class AgentResponse(BaseModel):
+    answer: str
+    trace: list[TraceStep]
+    citations: list[AgentCitation]
+    steps: int
+
+
 # ---------------------------------------------------------------------------
 # Routes
 # ---------------------------------------------------------------------------
@@ -53,5 +81,18 @@ def ask_endpoint(req: AskRequest) -> AskResponse:
     try:
         result = ask(req.question)
         return AskResponse(**result)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@app.post("/api/agent", response_model=AgentResponse)
+def agent_endpoint(req: AgentRequest) -> AgentResponse:
+    if not req.question.strip():
+        raise HTTPException(status_code=422, detail="Question cannot be empty.")
+    if req.mode not in ("investigate", "diagnose"):
+        raise HTTPException(status_code=422, detail="mode must be 'investigate' or 'diagnose'.")
+    try:
+        result = investigate(req.question, mode=req.mode)
+        return AgentResponse(**result)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc

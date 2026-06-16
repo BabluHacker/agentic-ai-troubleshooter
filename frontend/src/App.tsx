@@ -1,14 +1,29 @@
 import { useState, useRef, useEffect, FormEvent } from 'react'
-import { askQuestion } from './api'
-import type { Citation } from './api'
+import { askQuestion, runAgent } from './api'
+import type { Citation, TraceStep } from './api'
 import { ChatMessage } from './components/ChatMessage'
 import { CitationList } from './components/CitationList'
+
+type Mode = 'ask' | 'investigate' | 'diagnose'
 
 interface Message {
   id: number
   role: 'user' | 'assistant'
   text: string
   citations?: Citation[]
+  trace?: TraceStep[]
+}
+
+const MODES: { id: Mode; label: string; hint: string }[] = [
+  { id: 'ask', label: '💬 Ask', hint: 'Fast single-pass RAG answer' },
+  { id: 'investigate', label: '🧠 Investigate', hint: 'Agent explores the code with tools' },
+  { id: 'diagnose', label: '🐞 Diagnose', hint: 'Find a bug, root cause, and propose a fix' },
+]
+
+const PLACEHOLDER: Record<Mode, string> = {
+  ask: 'Ask about the codebase…',
+  investigate: 'What should the agent investigate?',
+  diagnose: 'Describe a bug, symptom, or paste a stack trace…',
 }
 
 let _id = 0
@@ -17,11 +32,11 @@ const nextId = () => ++_id
 export default function App() {
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
+  const [mode, setMode] = useState<Mode>('diagnose')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
 
-  // Scroll to bottom whenever messages change
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, loading])
@@ -33,20 +48,29 @@ export default function App() {
 
     setInput('')
     setError(null)
-
-    const userMsg: Message = { id: nextId(), role: 'user', text: question }
-    setMessages((prev) => [...prev, userMsg])
+    setMessages((prev) => [...prev, { id: nextId(), role: 'user', text: question }])
     setLoading(true)
 
     try {
-      const res = await askQuestion(question)
-      const assistantMsg: Message = {
-        id: nextId(),
-        role: 'assistant',
-        text: res.answer,
-        citations: res.citations,
+      if (mode === 'ask') {
+        const res = await askQuestion(question)
+        setMessages((prev) => [
+          ...prev,
+          { id: nextId(), role: 'assistant', text: res.answer, citations: res.citations },
+        ])
+      } else {
+        const res = await runAgent(question, mode)
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: nextId(),
+            role: 'assistant',
+            text: res.answer,
+            citations: res.citations,
+            trace: res.trace,
+          },
+        ])
       }
-      setMessages((prev) => [...prev, assistantMsg])
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong.')
     } finally {
@@ -54,29 +78,51 @@ export default function App() {
     }
   }
 
-  // Latest assistant message citations (shown in sidebar)
   const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant')
+  const activeMode = MODES.find((m) => m.id === mode)!
 
   return (
     <div className="layout">
-      {/* ── Header ── */}
       <header className="header">
         <span className="header__logo">⚡</span>
-        <span className="header__title">eClever AI Troubleshooter</span>
-        <span className="header__badge">PoC · EU-only · self-hosted</span>
+        <span className="header__title">Agentic AI Troubleshooter</span>
+        <span className="header__badge">EU-only · self-hosted</span>
       </header>
 
       <div className="body">
-        {/* ── Chat panel ── */}
         <main className="chat">
           <div className="chat__messages">
             {messages.length === 0 && (
               <div className="chat__empty">
-                <p>Ask anything about the eClever codebase.</p>
+                <p>Investigate the codebase like a senior engineer.</p>
                 <p className="chat__empty-hint">
-                  Answers are grounded in your indexed repo and cite specific
-                  file lines. Source code never leaves the EU boundary.
+                  Pick a mode below. In <strong>Diagnose</strong> mode the agent searches,
+                  greps, and reads files to find a bug's root cause and propose a fix —
+                  all while source code stays inside the boundary.
                 </p>
+                <div className="examples">
+                  <span className="examples__title">Try:</span>
+                  <button
+                    className="examples__chip"
+                    onClick={() =>
+                      setInput('Find a security vulnerability in the auth or payment service.')
+                    }
+                  >
+                    Find a security vulnerability
+                  </button>
+                  <button
+                    className="examples__chip"
+                    onClick={() => setInput('Why might orders be processed twice?')}
+                  >
+                    Why might orders process twice?
+                  </button>
+                  <button
+                    className="examples__chip"
+                    onClick={() => setInput('How does JWT authentication work here?')}
+                  >
+                    How does JWT auth work?
+                  </button>
+                </div>
               </div>
             )}
 
@@ -86,13 +132,19 @@ export default function App() {
                 role={msg.role}
                 text={msg.text}
                 citations={msg.citations}
+                trace={msg.trace}
               />
             ))}
 
             {loading && (
               <div className="message message--assistant">
                 <div className="message__bubble message__bubble--loading">
-                  <span className="dot" /><span className="dot" /><span className="dot" />
+                  <span className="loading-text">
+                    {mode === 'ask' ? 'Thinking' : 'Investigating'}
+                  </span>
+                  <span className="dot" />
+                  <span className="dot" />
+                  <span className="dot" />
                 </div>
               </div>
             )}
@@ -106,27 +158,37 @@ export default function App() {
             <div ref={bottomRef} />
           </div>
 
-          {/* ── Input bar ── */}
+          {/* Mode selector */}
+          <div className="modes">
+            {MODES.map((m) => (
+              <button
+                key={m.id}
+                className={`mode-btn ${mode === m.id ? 'mode-btn--active' : ''}`}
+                onClick={() => setMode(m.id)}
+                title={m.hint}
+                type="button"
+              >
+                {m.label}
+              </button>
+            ))}
+            <span className="modes__hint">{activeMode.hint}</span>
+          </div>
+
           <form className="chat__form" onSubmit={handleSubmit}>
             <input
               className="chat__input"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about the codebase…"
+              placeholder={PLACEHOLDER[mode]}
               disabled={loading}
               autoFocus
             />
-            <button
-              className="chat__send"
-              type="submit"
-              disabled={loading || !input.trim()}
-            >
+            <button className="chat__send" type="submit" disabled={loading || !input.trim()}>
               {loading ? '…' : 'Send'}
             </button>
           </form>
         </main>
 
-        {/* ── Citation sidebar ── */}
         {lastAssistant?.citations && lastAssistant.citations.length > 0 && (
           <CitationList citations={lastAssistant.citations} />
         )}

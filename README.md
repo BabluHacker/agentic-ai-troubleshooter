@@ -22,6 +22,29 @@ question
 - **Ingestion never leaves the box.** Repo is cloned locally, chunked, secret-scanned, embedded, and indexed in Qdrant.
 - **`egress/gateway.py` is the only outbound module.** It redacts secrets, caps tokens, and writes an append-only audit JSONL of every payload sent.
 
+## Modes
+
+Three ways to query, exposed in the UI:
+
+| Mode | Endpoint | What it does |
+|---|---|---|
+| **Ask** | `POST /api/ask` | Fast single-pass RAG: retrieve top-k → answer with citations. |
+| **Investigate** | `POST /api/agent` `{mode:"investigate"}` | Agent explores the code with tools (search/grep/read/list) before answering. |
+| **Diagnose** | `POST /api/agent` `{mode:"diagnose"}` | Bug root-cause analysis: locates the bug, explains it, proposes a fix diff, rates severity. |
+
+### Agentic tool loop
+
+In Investigate/Diagnose modes the model drives a multi-step Bedrock Converse
+conversation, calling tools to gather evidence like an engineer would:
+
+```
+question → Bedrock(+tools) → [search_code · grep · read_file · list_directory] → … → cited answer
+```
+
+Every tool result is redacted and audited on its way back through the egress
+gateway. The API returns the full tool-call **trace**, which the UI renders so
+you can see exactly how the agent reasoned.
+
 ## Layout
 
 ```
@@ -32,7 +55,7 @@ backend/                FastAPI + ingestion + retrieval + egress
     ingest/             clone, chunk, secret-filter, pipeline
     retrieval/          embedder + Qdrant store
     egress/             gateway, redactor, audit  (only Bedrock caller)
-    qa/                 prompts + ask() service
+    qa/                 prompts + ask() service + agent loop + tools
   tests/                redactor, chunker, citation tests
 frontend/               Vite + React + TS chat UI
 ```
