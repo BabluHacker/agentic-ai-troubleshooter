@@ -27,7 +27,8 @@ We'll know it's ready for real use when:
 - **Accurate** — answers are correct and well-cited on real questions. *(≥80% rated
   helpful by a pilot team.)*
 - **Current** — covers all our repos and updates automatically on every push.
-- **In the workflow** — usable from the web, VS Code, and Slack without leaving work.
+- **In the workflow** — usable where engineers already work: web UI, plus an **MCP server**
+  so any MCP-compatible client (Claude Desktop, Cursor, VS Code, Cline) and Slack can tap in.
 
 ## How we get there
 
@@ -35,6 +36,6 @@ We'll know it's ready for real use when:
 |---|---|
 | **Now** ✅ | Concept proven — secure, cited, agentic answers on one repo |
 | **Pilot** (weeks) | Access control + auto-updating, multi-repo index → one team uses it daily |
-| **Rollout** | Sharper search, VS Code & Slack, org-wide availability |
+| **Rollout** | Sharper search, **MCP server** + Slack, org-wide availability |
 
 **Bottom line:** the hard part works. What's left is securing it and making it easy to reach.
