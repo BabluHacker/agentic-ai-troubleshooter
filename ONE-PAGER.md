@@ -15,18 +15,26 @@ snippets go to the AI (EU-region Claude), and every request is logged.
 
 Runnable end-to-end: backend + web chat UI, 39 passing tests.
 
-## What's needed to put it in real use
+## The goal
 
-1. **Access control** — SSO login + permissions so people only see repos they're allowed to
-2. **Always current** — index all repos and auto-update on every push
-3. **Better & everywhere** — sharper search, plus VS Code and Slack access
+**Make every engineer's questions about our code answerable in seconds, safely — so
+onboarding and debugging stop eating senior engineers' time.**
 
-## Status
+We'll know it's ready for real use when:
 
-| Phase | Status |
+- **Trusted** — login + permissions; people only see repos they're allowed to, every
+  request audited. *(Security sign-off.)*
+- **Accurate** — answers are correct and well-cited on real questions. *(≥80% rated
+  helpful by a pilot team.)*
+- **Current** — covers all our repos and updates automatically on every push.
+- **In the workflow** — usable from the web, VS Code, and Slack without leaving work.
+
+## How we get there
+
+| Phase | What it delivers |
 |---|---|
-| Prove the concept | ✅ Done |
-| Secure pilot for one team | Next (weeks) |
-| Org-wide rollout | After pilot |
+| **Now** ✅ | Concept proven — secure, cited, agentic answers on one repo |
+| **Pilot** (weeks) | Access control + auto-updating, multi-repo index → one team uses it daily |
+| **Rollout** | Sharper search, VS Code & Slack, org-wide availability |
 
 **Bottom line:** the hard part works. What's left is securing it and making it easy to reach.
